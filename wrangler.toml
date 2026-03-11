@@ -1,0 +1,8 @@
+name = "dataforseo-mcp"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Secrets — set via: wrangler secret put SECRET_NAME
+# DFSEO_LOGIN     = chad@creativepartnersolutions.com
+# DFSEO_PASSWORD  = 0ff5caff578cdbc9
