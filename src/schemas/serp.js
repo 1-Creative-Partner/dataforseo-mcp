@@ -47,7 +47,7 @@ export const SERP_TOOLS = [
   },
   {
     name: 'serp_shopping',
-    description: 'Google Shopping SERP.',
+    description: 'Google Shopping results (merchant products). Async — DataForSEO moved this to /merchant/google/products/task_post; MCP handles the task_post → poll → task_get flow internally. May take 30-60s.',
     inputSchema: {
       type: 'object',
       properties: {

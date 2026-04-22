@@ -141,8 +141,12 @@ export async function handleKeywordTool(name, args, login, password) {
     }
 
     case 'clickstream_volume': {
+      // FIX 2026-04-22 (bonus): DataForSEO renamed the path. The old
+      // /clickstream_data/search_volume/live returns 40402 Invalid Path.
+      // Correct path is /clickstream_data/dataforseo_search_volume/live.
+      // Verified against live API.
       const result = await dfseoRequest(login, password,
-        'v3/keywords_data/clickstream_data/search_volume/live',
+        'v3/keywords_data/clickstream_data/dataforseo_search_volume/live',
         [{
           keywords: args.keywords,
           location_code: args.location_code ?? 2840,
