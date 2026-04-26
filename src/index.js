@@ -5,15 +5,20 @@
  *   GET  /health   — health check
  *   POST /mcp      — MCP JSON-RPC
  *
- * Version: 1.1.0 | 2026-04-22
+ * Version: 1.2.0 | 2026-04-26 (PR-0: makeHandle + dfseo_call_any + dfseo_query_pull)
  *
  * Secrets (set via `wrangler secret put`):
- *   DFSEO_LOGIN    — chad@creativepartnersolutions.com
- *   DFSEO_PASSWORD — see Supabase api_credential
+ *   DFSEO_LOGIN          — chad@creativepartnersolutions.com
+ *   DFSEO_PASSWORD       — see Supabase api_credential
+ *   SUPABASE_SERVICE_ROLE — Supabase service-role JWT (for makeHandle persistence)
+ *
+ * Vars (set in wrangler.toml [vars] block — non-secret):
+ *   SUPABASE_URL    — https://rfxyfnxswigbprrmvixu.supabase.co
+ *   DFSEO_SOURCE_ID — UUID of the dataforseo row in api_source table
  *
  * Code split 2026-04-22 from a single 1427-line file. Domain handlers live in:
  *   tools-keyword.js  tools-competitor.js  tools-serp.js
- *   tools-onpage.js   tools-gbp.js         tools-ai.js
+ *   tools-onpage.js   tools-gbp.js         tools-ai.js   tools-meta.js
  * Schemas are in tools-schemas.js and the HTTP client is in dfseo-client.js.
  */
 
@@ -24,6 +29,7 @@ import { handleSerpTool } from './tools-serp.js';
 import { handleOnpageTool } from './tools-onpage.js';
 import { handleGbpTool } from './tools-gbp.js';
 import { handleAiTool } from './tools-ai.js';
+import { handleMetaTool } from './tools-meta.js';
 
 const CORS = {
   'Access-Control-Allow-Origin':  '*',
@@ -38,8 +44,10 @@ async function executeTool(name, args, env) {
   if (!login || !password) {
     throw new Error('DFSEO_LOGIN and DFSEO_PASSWORD secrets are required');
   }
-  for (const handler of [handleKeywordTool, handleCompetitorTool, handleSerpTool, handleOnpageTool, handleGbpTool, handleAiTool]) {
-    const result = await handler(name, args, login, password);
+  // env passed to every handler so makeHandle() can write to Supabase
+  // Storage + api_call_log + api_call_data. PR-0 / Issue #477.
+  for (const handler of [handleKeywordTool, handleCompetitorTool, handleSerpTool, handleOnpageTool, handleGbpTool, handleAiTool, handleMetaTool]) {
+    const result = await handler(name, args, login, password, env);
     if (result !== null) return result;
   }
   throw new Error(`Unknown tool: ${name}`);
@@ -94,7 +102,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === '/health' && req.method === 'GET') {
-      return new Response(JSON.stringify({ status: 'ok', service: 'dataforseo-mcp', version: '1.1.0', tools: TOOLS.length, timestamp: new Date().toISOString() }), { status: 200, headers: CORS });
+      return new Response(JSON.stringify({ status: 'ok', service: 'dataforseo-mcp', version: '1.2.0', tools: TOOLS.length, timestamp: new Date().toISOString() }), { status: 200, headers: CORS });
     }
     if (url.pathname === '/mcp' && req.method === 'POST') return handleMCP(req, env);
     return new Response(JSON.stringify({ error: 'Not found', paths: ['/health', '/mcp'] }), { status: 404, headers: CORS });

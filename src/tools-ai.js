@@ -9,7 +9,7 @@
  *   - chatgpt_response: query → user_prompt + default model_name
  */
 
-import { dfseoRequest, safeTruncate } from './dfseo-client.js';
+import { callAndHandle } from './dfseo-client.js';
 
 function buildLlmTarget(args) {
   // DataForSEO requires: target: [{keyword: "..."} | {domain: "..."}]
@@ -23,10 +23,10 @@ function buildLlmTarget(args) {
   throw new Error('LLM mention endpoints require either `keyword` or `target_domain` arg.');
 }
 
-export async function handleAiTool(name, args, login, password) {
+export async function handleAiTool(name, args, login, password, env) {
   switch (name) {
     case 'llm_mentions_search': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/ai_optimization/llm_mentions/search/live',
         [{
           target: buildLlmTarget(args),
@@ -35,11 +35,10 @@ export async function handleAiTool(name, args, login, password) {
           limit: args.limit ?? 20
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'llm_top_pages': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/ai_optimization/llm_mentions/top_pages/live',
         [{
           target: buildLlmTarget(args),
@@ -48,11 +47,10 @@ export async function handleAiTool(name, args, login, password) {
           limit: args.limit ?? 20
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'llm_top_domains': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/ai_optimization/llm_mentions/top_domains/live',
         [{
           target: buildLlmTarget(args),
@@ -61,11 +59,10 @@ export async function handleAiTool(name, args, login, password) {
           limit: args.limit ?? 20
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'ai_keyword_volume': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/ai_optimization/ai_keyword_data/keywords_search_volume/live',
         [{
           keywords: args.keywords,
@@ -73,13 +70,12 @@ export async function handleAiTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'chatgpt_response': {
       // FIX: DataForSEO accepts `user_prompt` (not `query`) and requires
       // `model_name` for this endpoint. Verified against live API 2026-04-22.
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/ai_optimization/chat_gpt/llm_responses/live',
         [{
           user_prompt: args.user_prompt,
@@ -88,7 +84,6 @@ export async function handleAiTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     default:

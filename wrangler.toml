@@ -4,5 +4,11 @@ compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat"]
 
 # Secrets — set via: wrangler secret put SECRET_NAME
-# DFSEO_LOGIN     = chad@creativepartnersolutions.com
-# DFSEO_PASSWORD  = 0ff5caff578cdbc9
+# DFSEO_LOGIN          = chad@creativepartnersolutions.com
+# DFSEO_PASSWORD       = (in Supabase api_credential)
+# SUPABASE_SERVICE_ROLE = (Supabase service-role JWT, only — never publish)
+
+# Non-secret vars — set inline. PR-0 (Issue #477).
+[vars]
+SUPABASE_URL = "https://rfxyfnxswigbprrmvixu.supabase.co"
+DFSEO_SOURCE_ID = "68c5853f-de86-4673-a7e6-a52aed05b018"

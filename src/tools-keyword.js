@@ -3,12 +3,12 @@
  * Extracted 2026-04-22 from src/index.js.
  */
 
-import { dfseoRequest, safeTruncate } from './dfseo-client.js';
+import { callAndHandle } from './dfseo-client.js';
 
-export async function handleKeywordTool(name, args, login, password) {
+export async function handleKeywordTool(name, args, login, password, env) {
   switch (name) {
     case 'keyword_ideas': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/keyword_ideas/live',
         [{
           keywords: args.keywords,
@@ -17,11 +17,10 @@ export async function handleKeywordTool(name, args, login, password) {
           limit: args.limit ?? 50
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'keyword_volume_local': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/keywords_data/google_ads/search_volume/live',
         [{
           keywords: args.keywords,
@@ -29,11 +28,10 @@ export async function handleKeywordTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'keyword_overview': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/keyword_overview/live',
         [{
           keywords: args.keywords,
@@ -41,11 +39,10 @@ export async function handleKeywordTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'keyword_suggestions': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/keyword_suggestions/live',
         [{
           keyword: args.keyword,
@@ -54,11 +51,10 @@ export async function handleKeywordTool(name, args, login, password) {
           limit: args.limit ?? 50
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'related_keywords': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/related_keywords/live',
         [{
           keyword: args.keyword,
@@ -67,11 +63,10 @@ export async function handleKeywordTool(name, args, login, password) {
           limit: args.limit ?? 50
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'bulk_keyword_difficulty': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/bulk_keyword_difficulty/live',
         [{
           keywords: args.keywords,
@@ -79,11 +74,10 @@ export async function handleKeywordTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'search_intent': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/search_intent/live',
         [{
           keywords: args.keywords,
@@ -91,11 +85,10 @@ export async function handleKeywordTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'keywords_for_site_labs': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/keywords_for_site/live',
         [{
           target: args.target,
@@ -104,11 +97,10 @@ export async function handleKeywordTool(name, args, login, password) {
           limit: args.limit ?? 100
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'keywords_for_site_ads': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/keywords_data/google_ads/keywords_for_site/live',
         [{
           target: args.target,
@@ -116,7 +108,6 @@ export async function handleKeywordTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'top_searches_by_location': {
@@ -129,7 +120,7 @@ export async function handleKeywordTool(name, args, login, password) {
           `top_searches_by_location requires a COUNTRY-level location_code (e.g. 2840=US, 2826=UK). Received ${code}, which is likely a city code. DataForSEO rejects city/regional codes for this endpoint.`
         );
       }
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/top_searches/live',
         [{
           location_code: code ?? 2840,
@@ -137,7 +128,6 @@ export async function handleKeywordTool(name, args, login, password) {
           limit: args.limit ?? 50
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'clickstream_volume': {
@@ -145,7 +135,7 @@ export async function handleKeywordTool(name, args, login, password) {
       // /clickstream_data/search_volume/live returns 40402 Invalid Path.
       // Correct path is /clickstream_data/dataforseo_search_volume/live.
       // Verified against live API.
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/keywords_data/clickstream_data/dataforseo_search_volume/live',
         [{
           keywords: args.keywords,
@@ -153,7 +143,6 @@ export async function handleKeywordTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'google_trends': {
@@ -164,15 +153,14 @@ export async function handleKeywordTool(name, args, login, password) {
       };
       if (args.date_from) body.date_from = args.date_from;
       if (args.date_to) body.date_to = args.date_to;
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/keywords_data/google_trends/explore/live',
         [body]
       );
-      return safeTruncate(result);
     }
 
     case 'ads_traffic_estimate': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/keywords_data/google_ads/ad_traffic_by_keywords/live',
         [{
           keywords: args.keywords,
@@ -182,7 +170,6 @@ export async function handleKeywordTool(name, args, login, password) {
           match: args.match_type ?? 'exact'
         }]
       );
-      return safeTruncate(result);
     }
 
     default:
