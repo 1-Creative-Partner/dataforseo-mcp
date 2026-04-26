@@ -3,12 +3,12 @@
  * Extracted 2026-04-22 from src/index.js.
  */
 
-import { DFSEO_BASE, dfseoRequest, safeTruncate } from './dfseo-client.js';
+import { callAndHandle, makeHandle, DFSEO_BASE } from './dfseo-client.js';
 
-export async function handleGbpTool(name, args, login, password) {
+export async function handleGbpTool(name, args, login, password, env) {
   switch (name) {
     case 'gbp_info': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/business_data/google/my_business_info/live',
         [{
           keyword: args.keyword,
@@ -16,7 +16,6 @@ export async function handleGbpTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'gbp_reviews': {
@@ -47,7 +46,11 @@ export async function handleGbpTool(name, args, login, password) {
           const getData = await getRes.json();
           const taskResult = getData?.tasks?.[0];
           if (taskResult?.status_code === 20000 && taskResult?.result) {
-            return safeTruncate(taskResult.result);
+            return await makeHandle({
+              env, toolName: name, path: 'v3/business_data/google/reviews/task_get/' + taskId,
+              method: 'GET', result: taskResult.result, errorMsg: null,
+              httpStatus: 200, latencyMs: 0
+            });
           }
         }
         attempts++;
@@ -56,7 +59,7 @@ export async function handleGbpTool(name, args, login, password) {
     }
 
     case 'gbp_questions_answers': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/business_data/google/questions_and_answers/live',
         [{
           keyword: args.keyword,
@@ -64,7 +67,6 @@ export async function handleGbpTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     default:

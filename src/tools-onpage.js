@@ -9,9 +9,9 @@
  *   - page_waterfall: now runs onpage task_post → poll → waterfall POST
  */
 
-import { DFSEO_BASE, dfseoRequest, dfseoFetch, safeTruncate } from './dfseo-client.js';
+import { callAndHandle, makeHandle, DFSEO_BASE, dfseoFetch } from './dfseo-client.js';
 
-export async function handleOnpageTool(name, args, login, password) {
+export async function handleOnpageTool(name, args, login, password, env) {
   switch (name) {
     case 'onpage_audit': {
       const auth = btoa(`${login}:${password}`);
@@ -39,7 +39,11 @@ export async function handleOnpageTool(name, args, login, password) {
           const summaryData = await summaryRes.json();
           const taskResult = summaryData?.tasks?.[0];
           if (taskResult?.status_code === 20000 && taskResult?.result) {
-            return safeTruncate(taskResult.result);
+            return await makeHandle({
+              env, toolName: name, path: 'v3/on_page/summary/' + taskId,
+              method: 'GET', result: taskResult.result, errorMsg: null,
+              httpStatus: 200, latencyMs: 0
+            });
           }
         }
         attempts++;
@@ -51,7 +55,7 @@ export async function handleOnpageTool(name, args, login, password) {
       // FIX: DataForSEO renamed 'best-practices' to 'best_practices'.
       // Old value triggers: 40501 Invalid Field: 'categories:best-practices'.
       // Verified against live API 2026-04-22.
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/on_page/lighthouse/live/json',
         [{
           url: args.url,
@@ -59,7 +63,6 @@ export async function handleOnpageTool(name, args, login, password) {
           device: args.device ?? 'desktop'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'page_screenshot': {
@@ -105,11 +108,10 @@ export async function handleOnpageTool(name, args, login, password) {
         url: args.url,
         enable_javascript: args.enable_javascript !== false
       };
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/on_page/content_parsing/live',
         [body]
       );
-      return safeTruncate(result);
     }
 
     case 'page_waterfall': {
@@ -161,18 +163,20 @@ export async function handleOnpageTool(name, args, login, password) {
       if (!wfRes.ok) throw new Error(`page_waterfall POST failed: ${wfRes.status}`);
       const wfData = await wfRes.json();
       const result = wfData?.tasks?.[0]?.result ?? [];
-      return safeTruncate(result);
+      return await makeHandle({
+        env, toolName: name, path: 'v3/on_page/waterfall',
+        method: 'POST', result, errorMsg: null, httpStatus: 200, latencyMs: 0
+      });
     }
 
     case 'content_analysis': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/content_analysis/search/live',
         [{
           keyword: args.keyword,
           limit: args.limit ?? 20
         }]
       );
-      return safeTruncate(result);
     }
 
     default:

@@ -3,12 +3,12 @@
  * Extracted 2026-04-22 from src/index.js.
  */
 
-import { DFSEO_BASE, dfseoRequest, safeTruncate } from './dfseo-client.js';
+import { callAndHandle, makeHandle, DFSEO_BASE } from './dfseo-client.js';
 
-export async function handleSerpTool(name, args, login, password) {
+export async function handleSerpTool(name, args, login, password, env) {
   switch (name) {
     case 'serp_organic': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/serp/google/organic/live/advanced',
         [{
           keyword: args.keyword,
@@ -18,11 +18,10 @@ export async function handleSerpTool(name, args, login, password) {
           depth: args.depth ?? 10
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'serp_maps': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/serp/google/maps/live/advanced',
         [{
           keyword: args.keyword,
@@ -30,11 +29,10 @@ export async function handleSerpTool(name, args, login, password) {
           language_code: args.language_code ?? 'en'
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'serp_news': {
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/serp/google/news/live/advanced',
         [{
           keyword: args.keyword,
@@ -43,7 +41,6 @@ export async function handleSerpTool(name, args, login, password) {
           depth: args.depth ?? 10
         }]
       );
-      return safeTruncate(result);
     }
 
     case 'serp_shopping': {
@@ -76,7 +73,11 @@ export async function handleSerpTool(name, args, login, password) {
           const getData = await getRes.json();
           const task = getData?.tasks?.[0];
           if (task?.status_code === 20000 && task?.result) {
-            return safeTruncate(task.result);
+            return await makeHandle({
+              env, toolName: name, path: 'v3/merchant/google/products/task_get/advanced/' + taskId,
+              method: 'GET', result: task.result, errorMsg: null,
+              httpStatus: 200, latencyMs: 0
+            });
           }
         }
       }
@@ -93,11 +94,10 @@ export async function handleSerpTool(name, args, login, password) {
       };
       if (args.date_from) body.date_from = args.date_from;
       if (args.date_to) body.date_to = args.date_to;
-      const result = await dfseoRequest(login, password,
+      return await callAndHandle(login, password, env, name,
         'v3/dataforseo_labs/google/historical_serps/live',
         [body]
       );
-      return safeTruncate(result);
     }
 
     default:
